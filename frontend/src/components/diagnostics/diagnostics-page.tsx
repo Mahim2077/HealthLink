@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePortalAuth } from "@/components/auth/auth-provider";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/async-state";
 import { listCitizenDiagnostics, listProfessionalDiagnostics, transitionDiagnosticTest } from "@/lib/diagnostics/api";
@@ -36,21 +36,48 @@ function ProfessionalDiagnostics() {
   </div>;
 }
 
+const diagnosticViews = [
+  { id: "arrange", label: "To arrange" },
+  { id: "sessions", label: "Lab sessions" },
+  { id: "reports", label: "Reports" },
+] as const;
+const loadRecommendations = (page?: number) => listCitizenDiagnostics(page, false);
+const loadCompletedRequests = (page?: number) => listCitizenDiagnostics(page, true);
+
 function CitizenDiagnostics() {
+  const [view, setView] = useState<(typeof diagnosticViews)[number]["id"]>("arrange");
   const [selection, setSelection] = useState<TestChoice | null>(null);
-  const [requestRevision, setRequestRevision] = useState(0);
-  const refreshRequests = useCallback(() => setRequestRevision(value => value + 1), []);
-  return <div className="space-y-12">
-    <section aria-labelledby="diagnostic-requests-heading" className="space-y-5">
-      <div>
-        <h2 className="text-2xl font-bold text-slate-950" id="diagnostic-requests-heading">Requests and results</h2>
-        <p className="mt-2 text-sm text-slate-600">Follow requests from your doctor and open finalized results.</p>
-        <a href="#diagnostic-new" className="inline-flex min-h-11 items-center text-sm font-semibold text-sky-800 underline">Request a test</a>
-      </div>
-      <DiagnosticList loadAction={listCitizenDiagnostics} role="citizen" onStart={setSelection} refreshKey={requestRevision} />
-    </section>
-    <DiagnosticSessions selection={selection} onSelection={setSelection} onRefresh={refreshRequests} />
-    <CitizenDiagnosticTrends />
+  const sessionsTab = useRef<HTMLButtonElement>(null);
+  const showSessions = useCallback(() => {
+    setView("sessions");
+    sessionsTab.current?.focus();
+  }, []);
+  return <div className="space-y-5">
+    <div aria-label="Diagnostic views" role="group" className="flex flex-wrap gap-2">
+      {diagnosticViews.map(item => <button
+        key={item.id}
+        ref={item.id === "sessions" ? sessionsTab : undefined}
+        aria-pressed={view === item.id}
+        className={view === item.id ? "hl-button-primary" : "hl-button-secondary"}
+        onClick={() => setView(item.id)}
+        type="button"
+      >{item.label}</button>)}
+    </div>
+    {view === "arrange" ? <>
+      <DiagnosticSessions key="arrange" citizenView="arrange" selection={selection} onSelection={setSelection} onCreated={showSessions} />
+      <section className="space-y-3" aria-labelledby="doctor-recommendations">
+        <h2 className="text-xl font-bold" id="doctor-recommendations">Tests recommended by your doctor</h2>
+        <p className="text-sm text-slate-600">Arrange a recommended test at a participating facility of your choice.</p>
+        <DiagnosticList loadAction={loadRecommendations} role="citizen" onStart={setSelection} />
+      </section>
+    </> : view === "sessions" ? <DiagnosticSessions key="sessions" /> : <>
+      <DiagnosticSessions key="reports" citizenView="reports" />
+      <section className="space-y-3" aria-labelledby="completed-test-requests">
+        <h2 id="completed-test-requests" className="text-xl font-bold">Results linked to doctor requests</h2>
+        <DiagnosticList loadAction={loadCompletedRequests} role="citizen" />
+      </section>
+      <CitizenDiagnosticTrends />
+    </>}
   </div>;
 }
 

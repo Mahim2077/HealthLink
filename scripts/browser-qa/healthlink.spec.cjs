@@ -87,7 +87,7 @@ test('Citizen → Doctor → Lab → Citizen: real local care journey', async ({
   await snapshot(citizen, info, 'citizen-prescription-explanation');
   const pdfPath = `/api/v1/prescriptions/${f.old_prescription_id}/pdf`;
   const pdfResponse = citizen.waitForResponse(response => new URL(response.url()).pathname === pdfPath && response.request().method() === 'GET');
-  await citizen.getByRole('button', { name: 'Generate PDF', exact: true }).click();
+  await citizen.getByRole('button', { name: 'Open prescription PDF', exact: true }).click();
   const pdf = await pdfResponse;
   expect(pdf.status()).toBe(200);
   expect(pdf.headers()['cache-control']).toBe('private, no-store');

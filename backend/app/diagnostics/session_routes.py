@@ -38,8 +38,8 @@ def catalog(auth: Auth):
 
 
 @router.get("/citizens/me/diagnostic-sessions", response_model=list[LabSessionView])
-def citizen_sessions(citizen: Citizen, db: Database, page: Page = 1):
-    return LabSessionService(db).list(citizen.profile.id, page, citizen=True)
+def citizen_sessions(citizen: Citizen, db: Database, page: Page = 1, finished: bool | None = None):
+    return LabSessionService(db).list(citizen.profile.id, page, citizen=True, finished=finished)
 
 
 @router.post("/citizens/me/diagnostic-sessions", response_model=LabSessionView, status_code=201)

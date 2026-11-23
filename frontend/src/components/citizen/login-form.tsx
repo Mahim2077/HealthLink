@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { AccountAccessHelp } from "@/components/auth/account-access-help";
 import { PasswordInput } from "@/components/ui/password-input";
 import { safeReturnTo } from "@/lib/auth/return-to";
 
 import { citizenInputClassName, FormField } from "./form-field";
 import { StatusAlert } from "./status-alert";
 import { loginCitizen } from "@/lib/citizen/api";
-import { citizenErrorMessage } from "@/lib/citizen/presentation";
+import { signInError, unavailableSignInMessage } from "@/lib/auth/sign-in-error";
 import type {
   CitizenLoginRequest,
   CitizenLoginResponse,
@@ -35,9 +36,12 @@ export function CitizenLoginForm({
   const [errors, setErrors] = useState<LoginErrors>({});
   const [apiError, setApiError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const errorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (apiError) errorRef.current?.focus(); }, [apiError]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSubmitting) return;
     const nextErrors: LoginErrors = {};
 
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
@@ -70,12 +74,7 @@ export function CitizenLoginForm({
         router.replace(safeReturnTo(new URLSearchParams(window.location.search).get("returnTo"), "CITIZEN"));
       }
     } catch (error) {
-      setApiError(
-        citizenErrorMessage(
-          error,
-          "We could not sign you in. Check your email and password, then try again.",
-        ),
-      );
+      setApiError(signInError(error, "email"));
     } finally {
       setIsSubmitting(false);
     }
@@ -98,7 +97,10 @@ export function CitizenLoginForm({
             tone="success"
           />
         ) : null}
-        {apiError ? <StatusAlert message={apiError} /> : null}
+        {apiError ? <div ref={errorRef} tabIndex={-1} className="scroll-mt-24">
+          <StatusAlert message={apiError} />
+          <div className="mt-2"><AccountAccessHelp /></div>
+        </div> : null}
 
         <FormField error={errors.email} htmlFor="email" label="Email address" required>
           <input
@@ -145,7 +147,7 @@ export function CitizenLoginForm({
           disabled={isSubmitting}
           type="submit"
         >
-          {isSubmitting ? "Signing in…" : "Sign in to Citizen Portal"}
+          {isSubmitting ? "Signing in…" : apiError === unavailableSignInMessage ? "Try signing in again" : "Sign in to Citizen Portal"}
         </button>
 
         <div className="rounded-xl bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-500">

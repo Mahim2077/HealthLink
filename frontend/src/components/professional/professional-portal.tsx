@@ -2,8 +2,6 @@
 
 import {
   ArrowRightIcon,
-  BuildingOffice2Icon,
-  CheckBadgeIcon,
   ClipboardDocumentCheckIcon,
 } from "@heroicons/react/24/outline";
 import Link from "next/link";
@@ -210,59 +208,28 @@ function ProfessionalPortalContent({
 
   return (
     <main className="hl-page" id="main-content">
-      <header className="max-w-3xl">
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">
-          Active role · {record.role_name}
+      <header className="hl-page-header">
+        <h1 className="font-display text-3xl font-bold sm:text-4xl">My workspace</h1>
+        <p className="mt-2 text-sm font-semibold text-slate-700">
+          {record.role_name} · {record.facility?.name ?? "No facility linked"}
         </p>
-        <h1 className="mt-3 font-display text-4xl font-bold tracking-[-0.055em] text-slate-950 sm:text-5xl">
-          Welcome, {record.first_name}.
-        </h1>
-        <p className="mt-3 text-lg text-slate-600">
-          Your focused workspace for today&rsquo;s care.
-        </p>
-        {typeof record.has_citizen_profile === "boolean" ? (
-          <div className="mt-5"><ProfessionalCitizenProfileLink hasProfile={record.has_citizen_profile} /></div>
-        ) : null}
+        <div className="mt-4 flex flex-wrap gap-2">
+          {verified && record.role_code === "DOCTOR" ? <>
+            <Link className="hl-button-primary" href="/professional/chamber">Open chamber queue</Link>
+            <Link className="hl-button-secondary" href="/professional/visits">Open current consultation</Link>
+          </> : null}
+          {verified && record.role_code === "LAB_TECHNICIAN" ? (
+            <Link className="hl-button-primary" href="/professional/diagnostics">Open lab sessions</Link>
+          ) : null}
+          <Link className="hl-button-secondary" href="/professional/status">Verification details</Link>
+        </div>
       </header>
-
-      <div className="mt-8 grid gap-5 lg:grid-cols-2">
-        <section className="hl-card p-6 sm:p-7">
-          <div className="flex items-start gap-4">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-100">
-              <CheckBadgeIcon aria-hidden="true" className="size-6" />
-            </span>
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.15em] text-emerald-700">Verified role context</p>
-              <h2 className="mt-2 text-xl font-bold text-slate-950">{record.role_name}</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                Your selected role determines the tools and clinical permissions available in this session.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="hl-card p-6 sm:p-7">
-          <div className="flex items-start gap-4">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-100">
-              <BuildingOffice2Icon aria-hidden="true" className="size-6" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-[0.15em] text-sky-700">Primary facility</p>
-              <h2 className="mt-2 text-xl font-bold text-slate-950">{record.facility?.name ?? "No facility linked"}</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                {record.facility?.address ?? "Contact an administrator if this verified assignment is incomplete."}
-              </p>
-              <Link className="mt-4 inline-flex min-h-10 items-center gap-2 text-sm font-bold text-sky-700" href="/professional/status">
-                View verification details
-                <ArrowRightIcon aria-hidden="true" className="size-4" />
-              </Link>
-            </div>
-          </div>
-        </section>
-      </div>
 
       {verified && (record.role_code === "DOCTOR" || record.role_code === "LAB_TECHNICIAN") ? (
         <ProfessionalCareOverview role={record.role_code} />
+      ) : null}
+      {typeof record.has_citizen_profile === "boolean" ? (
+        <div className="mt-5"><ProfessionalCitizenProfileLink hasProfile={record.has_citizen_profile} /></div>
       ) : null}
       {verified && record.role_code === "DOCTOR" && verifiedDoctorSlot ? (
         <div className="mt-6">{verifiedDoctorSlot}</div>

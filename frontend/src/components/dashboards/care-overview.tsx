@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { formatCareDate } from "@/lib/care-date";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { loadAdminOverview, loadCitizenOverview, loadProfessionalOverview, type AdminOverview, type CitizenOverview, type ProfessionalOverview } from "@/lib/overview";
 import { ErrorState, LoadingState } from "@/components/ui/async-state";
@@ -42,12 +43,12 @@ export function CitizenCareOverview({ load = loadCitizenOverview }: { load?: () 
     const report = data.latest_report;
     return <>
       <OverviewCards cards={[
-        { title: "Upcoming appointment", value: appointment ? appointment.appointment_date : "Nothing booked", detail: appointment ? `${appointment.facility_name} · Serial ${appointment.serial_number}` : "Find a doctor when you need care.", href: "/citizen/appointments" },
-        { title: "Recent prescription", value: prescription ? "Your latest finalized visit" : "No finalized prescription", detail: "Review the original doctor's instructions; PDFs are regenerated when requested.", href: prescription ? `/citizen/prescriptions/${prescription.id}` : "/citizen/medical-history" },
-        { title: "Latest diagnostic result", value: report?.test_name ?? "No finalized report", detail: report ? `Reported ${report.report_date}` : "Tests, reports and trends stay together.", href: report ? `/citizen/diagnostic-tests/${report.diagnostic_test_id}${report.is_pdf ? "/pdf" : ""}` : "/citizen/diagnostic-tests" },
+        { title: "Upcoming appointment", value: appointment ? formatCareDate(appointment.appointment_date) : "Nothing booked", detail: appointment ? `${appointment.facility_name} · Serial ${appointment.serial_number}` : "Find a doctor when you need care.", href: "/citizen/appointments" },
+        { title: "Recent prescription", value: prescription ? "Your latest prescription" : "No prescription yet", detail: "Review your doctor’s instructions.", href: prescription ? `/citizen/prescriptions/${prescription.id}` : "/citizen/medical-history" },
+        { title: "Latest diagnostic result", value: report?.test_name ?? "No finalized report", detail: report ? `Reported ${formatCareDate(report.report_date)}` : "Tests, reports and trends stay together.", href: report ? `/citizen/diagnostic-tests/${report.diagnostic_test_id}${report.is_pdf ? "/pdf" : ""}` : "/citizen/diagnostic-tests" },
         { title: "Emergency profile", value: data.emergency_profile_updated_at ? "Profile saved" : "Not set up yet", detail: "Keep your emergency information current.", href: "/citizen/emergency-profile" },
-        { title: "Medical history", value: "Your clinical timeline", detail: "Review finalized visits and prescriptions.", href: "/citizen/medical-history" },
-        { title: "Privacy & access", value: "You control sharing", detail: "Review record access and manage scoped grants.", href: "/citizen/privacy" },
+        { title: "Medical history", value: "Visits and prescriptions", detail: "Review finalized visits and prescriptions.", href: "/citizen/medical-history" },
+        { title: "Privacy & access", value: "You control sharing", detail: "Review who can see your records.", href: "/citizen/privacy" },
         { title: "AI assistant", value: "Understand your records", detail: "Educational explanations only—not diagnosis or prescriptions.", href: "/citizen/ai-assistant" },
         { title: "Reminders", value: `${data.active_reminders} active today`, detail: "Due reminders appear in your inbox.", href: "/citizen/reminders" },
       ]} />
@@ -64,8 +65,8 @@ export function ProfessionalCareOverview({ role, load = loadProfessionalOverview
       { title: "Tests in progress", value: String(data.in_progress_tests), detail: "Continue work in the diagnostic queue.", href: "/professional/diagnostics" },
     ];
     if (!doctor) cards.push(
-      { title: "Draft reports", value: String(data.draft_reports), detail: "Your reports awaiting completion and finalization.", href: "/professional/diagnostics" },
-      { title: "Finalized reports", value: String(data.finalized_reports), detail: "Your finalized assigned reports are immutable.", href: "/professional/diagnostics" },
+      { title: "Draft reports", value: String(data.draft_reports), detail: "Review and finish your draft reports.", href: "/professional/diagnostics" },
+      { title: "Finalized reports", value: String(data.finalized_reports), detail: "Reports you have shared or finalized.", href: "/professional/diagnostics" },
     );
     if (doctor && data.recent_prescription) cards.push({ title: "Recent authored prescription", value: "Review your latest record", detail: "Existing author-only editing rules still apply.", href: `/professional/prescriptions/${data.recent_prescription.id}` });
     return <>
@@ -85,7 +86,7 @@ export function ProfessionalCareOverview({ role, load = loadProfessionalOverview
 export function AdminCareOverview({ load = loadAdminOverview }: { load?: () => Promise<AdminOverview> }) {
   return <OverviewLoader title="Operational overview" load={load}>{data => <OverviewCards cards={[
     { title: "Pending role applications", value: String(data.pending_professional_registrations), detail: "Applications awaiting an administrator's review.", href: "/admin/professional-registrations" },
-    { title: "Active facility registry", value: String(data.active_facilities), detail: "Active facilities in HealthLink, not simulated analytics.", href: "/admin/facilities" },
-    { title: "Location confirmation needed", value: String(data.facilities_needing_location), detail: "Confirm facility addresses before nearby search can include them.", href: "/admin/facilities" },
+    { title: "Active facilities", value: String(data.active_facilities), detail: "Facilities currently available in HealthLink.", href: "/admin/facilities" },
+    { title: "Location confirmation needed", value: String(data.facilities_needing_location), detail: "Confirm facility addresses to include them in nearby searches.", href: "/admin/facilities?location=pending" },
   ]} />}</OverviewLoader>;
 }

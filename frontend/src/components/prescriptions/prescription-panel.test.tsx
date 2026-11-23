@@ -157,7 +157,7 @@ describe("PrescriptionPanel", () => {
     expect(
       screen.queryByRole("button", { name: "Update prescription" }),
     ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Generate PDF" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open prescription PDF" }));
 
     await waitFor(() => expect(deps.downloadPdf).toHaveBeenCalledWith("rx-1"));
     expect(await screen.findByTitle("Prescription PDF preview")).toHaveAttribute(
@@ -179,7 +179,7 @@ describe("PrescriptionPanel", () => {
 
     expect(await screen.findByText("Fever and sore throat")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /update consultation/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Generate PDF" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Open prescription PDF" })).toBeEnabled();
   });
 
   it("generates a previous prescription PDF as soon as the doctor opens it", async () => {
@@ -210,7 +210,7 @@ describe("PrescriptionPanel", () => {
     vi.mocked(deps.downloadPdf).mockResolvedValue(new Blob(["%PDF"], { type: "application/pdf" }));
     vi.mocked(deps.update).mockResolvedValue(prescription({ medical_advice: "Updated advice", updated_at: "2026-08-21T13:00:00Z" }));
     render(<PrescriptionPanel deps={deps} editable prescriptionId="rx-1" />);
-    fireEvent.click(await screen.findByRole("button", { name: "Generate PDF" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open prescription PDF" }));
     await screen.findByTitle("Prescription PDF preview");
     fireEvent.change(screen.getByLabelText("Medical advice"), { target: { value: "Updated advice" } });
     fireEvent.click(screen.getByRole("button", { name: "Update consultation & prescription" }));

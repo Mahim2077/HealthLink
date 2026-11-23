@@ -1,5 +1,7 @@
 "use client";
 
+import { formatCareDate } from "@/lib/care-date";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { sharedRecords, type SharedRecord } from "@/lib/access/api";
@@ -31,7 +33,7 @@ function ReportList({ citizenId }: { citizenId: string }) {
     <ul className="space-y-2">
       {data.records.map(report => <li key={report.id} className="rounded-xl bg-slate-50 p-3">
         <p className="font-semibold">{report.title}</p>
-        <p className="text-sm">{new Date(report.occurred_at).toLocaleDateString()}</p>
+        <p className="text-sm">{formatCareDate(report.occurred_at)}</p>
         {report.detail_url && <Link href={report.detail_url} className="inline-flex min-h-11 items-center text-sm text-sky-800 underline">Open report</Link>}
       </li>)}
     </ul>

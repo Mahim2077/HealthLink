@@ -6,6 +6,7 @@ import {
   DocumentTextIcon,
 } from "@heroicons/react/24/outline";
 import Link from "next/link";
+import { formatCareDateTime } from "@/lib/care-date";
 import { useCallback, useEffect, useState } from "react";
 
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/async-state";
@@ -24,15 +25,6 @@ const RESOURCE_LABEL: Record<MedicalHistoryResourceType, string> = {
   VISIT: "Visit",
   PRESCRIPTION: "Prescription",
 };
-
-function formatTimestamp(value: string): string {
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return new Intl.DateTimeFormat("en-BD", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(parsed);
-}
 
 function HistoryEventCard({
   event,
@@ -61,7 +53,7 @@ function HistoryEventCard({
             </span>
           </div>
           <p className="mt-1 text-sm font-semibold text-slate-700">
-            {formatTimestamp(event.occurred_at)}
+            {formatCareDateTime(event.occurred_at)}
           </p>
           {event.subtitle ? (
             <p className="mt-2 text-sm text-slate-700">{event.subtitle}</p>
@@ -90,7 +82,7 @@ function HistoryEventCard({
       : `/professional/prescriptions/${event.resource_id}`;
     return (
       <Link
-        aria-label={`${portal === "professional" ? "Open previous" : "Open"} prescription from ${formatTimestamp(event.occurred_at)}`}
+        aria-label={`${portal === "professional" ? "Open previous" : "Open"} prescription from ${formatCareDateTime(event.occurred_at)}`}
         className="block rounded-2xl transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--portal-accent)]"
         href={href}
       >
@@ -170,19 +162,9 @@ export function MedicalHistoryTimeline({
 
   return (
     <section aria-labelledby="medical-history-heading" className="space-y-5">
-      <div>
-        <p className="text-xs font-bold uppercase tracking-[0.15em] text-[var(--portal-strong)]">
-          Longitudinal record
-        </p>
-        <h2 className="mt-2 text-2xl font-bold text-slate-950" id="medical-history-heading">
-          {portal === "professional" ? "Patient history" : "Medical history"}
-        </h2>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          {portal === "professional"
-            ? "Finalized visits and prescriptions, newest first. Open a previous prescription to review it and regenerate its PDF securely."
-            : "Finalized visits and prescriptions, newest first. Draft clinical work is never shown here."}
-        </p>
-      </div>
+      <h2 id="medical-history-heading" className={portal === "professional" ? "text-2xl font-bold" : "sr-only"}>
+        {portal === "professional" ? "Patient history" : "Filter health records"}
+      </h2>
 
       <form className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2 lg:grid-cols-4" onSubmit={applyFilters}>
         <label className="text-sm font-semibold text-slate-700">

@@ -255,7 +255,13 @@ export function ConsultationWorkspace({
         </p>
       ) : null}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[260px_1fr]">
+      <div className="mt-4"><EmergencyProfileContext key={`${current.citizen_id}-${current.queue_id}`} citizenId={current.citizen_id} /></div>
+      {visit ? <nav aria-label="Consultation sections" className="mt-3 flex flex-wrap gap-x-5 text-sm font-semibold underline underline-offset-4">
+        <a className="py-2" href="#consultation-editor">Clinical record</a>
+        <a className="py-2" href="#consultation-reports">Reports and history</a>
+        {!finalized ? <a className="py-2" href="#consultation-finish">Finish visit</a> : null}
+      </nav> : null}
+      <div id="consultation-editor" tabIndex={-1} className="mt-4 grid scroll-mt-24 items-start gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
         <PatientPanel current={current} />
         {visit ? (
           <PrescriptionPanel
@@ -296,22 +302,11 @@ export function ConsultationWorkspace({
           </div>
         )}
       </div>
-      <div className="mt-6"><EmergencyProfileContext key={`${current.citizen_id}-${current.queue_id}`} citizenId={current.citizen_id} /></div>
-      <div className="mt-6"><PatientDiagnosticReports key={current.citizen_id} citizenId={current.citizen_id} /></div>
-      {historyLoadAction ? (
-        <div className="mt-8 border-t border-slate-200 pt-8">
-          <MedicalHistoryTimeline
-            key={current.citizen_id}
-            loadAction={historyLoadAction}
-            portal="professional"
-          />
-        </div>
-      ) : null}
       {visit ? (
         <div className="mt-6 space-y-6">
           {!finalized ? <DiagnosticRequestPanel key={visit.id} visitId={visit.id} disabled={pending !== null} onEditStateChange={setDiagnosticState} /> : null}
           {!finalized ? (
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 sm:flex sm:items-center sm:justify-between sm:gap-6">
+            <div id="consultation-finish" tabIndex={-1} className="scroll-mt-24 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:flex sm:items-center sm:justify-between sm:gap-4">
               <div>
                 <p className="font-bold text-emerald-950">
                   Consultation complete?
@@ -334,6 +329,12 @@ export function ConsultationWorkspace({
           ) : null}
         </div>
       ) : null}
+      <div id="consultation-reports" tabIndex={-1} className="mt-6 scroll-mt-24">
+        <PatientDiagnosticReports key={current.citizen_id} citizenId={current.citizen_id} />
+        {historyLoadAction ? <div className="mt-6 border-t border-slate-200 pt-6">
+          <MedicalHistoryTimeline key={current.citizen_id} loadAction={historyLoadAction} portal="professional" />
+        </div> : null}
+      </div>
     </section>
   );
 }

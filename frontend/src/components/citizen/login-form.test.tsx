@@ -114,4 +114,18 @@ describe("CitizenLoginForm", () => {
     ).toBeEnabled();
     expect(navigationMocks.replace).not.toHaveBeenCalled();
   });
+
+  it("offers a retry for a temporary failure without clearing the sign-in details", async () => {
+    const loginAction = vi.fn()
+      .mockRejectedValueOnce(new ApiError(503, "Adapter unavailable"))
+      .mockRejectedValueOnce(new ApiError(401, "Invalid credentials"));
+    render(<CitizenLoginForm loginAction={loginAction} />);
+    fillLogin();
+    fireEvent.click(screen.getByRole("button", { name: "Sign in to Citizen Portal" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't connect to HealthLink.");
+    fireEvent.click(screen.getByRole("button", { name: "Try signing in again" }));
+    await waitFor(() => expect(loginAction).toHaveBeenCalledTimes(2));
+    expect(loginAction.mock.calls[1]).toEqual(loginAction.mock.calls[0]);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Incorrect email or password.");
+  });
 });

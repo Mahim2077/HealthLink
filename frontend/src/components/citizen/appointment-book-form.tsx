@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import type { DoctorDiscoveryFacility, DoctorProfile } from "@/lib/doctors/types";
-import { careDate } from "@/lib/care-date";
+import { careDate, formatCareDate } from "@/lib/care-date";
 import { citizenErrorMessage } from "@/lib/citizen/presentation";
 import { bookAppointment } from "@/lib/appointments/api";
 import { facilityOptionLabels } from "@/lib/facilities/presentation";
@@ -37,6 +37,18 @@ export function bookablePracticeFacilities(doctor: BookingDoctor, facilities: re
 function appointmentWeekday(date: string): string | null {
   const parsed = new Date(`${date}T12:00:00Z`);
   return Number.isNaN(parsed.getTime()) ? null : new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" }).format(parsed).toUpperCase();
+}
+
+function upcomingPracticeDates(today: string, practiceDays: readonly string[]): string[] {
+  const dates: string[] = [];
+  const date = new Date(`${today}T12:00:00Z`);
+  for (let offset = 0; offset < 42 && dates.length < 5; offset++) {
+    const value = date.toISOString().slice(0, 10);
+    const weekday = appointmentWeekday(value);
+    if (weekday && practiceDays.includes(weekday)) dates.push(value);
+    date.setUTCDate(date.getUTCDate() + 1);
+  }
+  return dates;
 }
 
 export function validateAppointmentBooking(
@@ -105,10 +117,19 @@ export function AppointmentBookForm({
   >({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const fieldId = useId();
   const selectedPracticeDays = doctor.practice_days.filter(day => day.status === "ACTIVE" && day.facility_id === values.facilityId);
+  const suggestedDates = upcomingPracticeDates(todayIsoDate(), selectedPracticeDays.map(day => day.weekday));
   const selectedWeekday = appointmentWeekday(values.appointmentDate);
   const selectedDateWindows = selectedPracticeDays.filter(day => day.weekday === selectedWeekday);
   const dailyCapacity = selectedDateWindows.length ? Math.max(...selectedDateWindows.map(day => day.max_patients)) : null;
+
+  useEffect(() => {
+    if (Object.values(errors).some(Boolean)) {
+      form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    }
+  }, [errors]);
 
   const updateField = useCallback(
     <K extends keyof AppointmentBookFormValues>(
@@ -169,6 +190,7 @@ export function AppointmentBookForm({
       className="grid gap-4"
       data-testid="appointment-book-form"
       onSubmit={handleSubmit}
+      ref={form}
       noValidate
     >
       <div className="rounded-xl bg-teal-50 p-4 text-sm">
@@ -188,6 +210,7 @@ export function AppointmentBookForm({
         Practice facility
         <select
           aria-invalid={errors.facilityId ? "true" : "false"}
+          aria-describedby={errors.facilityId ? `${fieldId}-facility-error` : undefined}
           className="mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
           disabled={submitting || choices.length === 0}
           onChange={(event) => {
@@ -201,12 +224,27 @@ export function AppointmentBookForm({
           {choices.map(facility => <option key={facility.id} value={facility.id}>{facilityLabels.get(facility.id) ?? facility.name}</option>)}
         </select>
       </label>
-      {errors.facilityId ? <p className="-mt-2 text-sm text-rose-700" role="alert">{errors.facilityId}</p> : null}
+      {errors.facilityId ? <p id={`${fieldId}-facility-error`} className="-mt-2 text-sm text-rose-700" role="alert">{errors.facilityId}</p> : null}
+
+      {suggestedDates.length > 0 ? <fieldset>
+        <legend className="text-sm font-bold text-slate-700">Upcoming practice dates</legend>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {suggestedDates.map(date => <button
+            key={date}
+            type="button"
+            aria-pressed={values.appointmentDate === date}
+            disabled={submitting}
+            className="hl-button-secondary aria-pressed:border-teal-700 aria-pressed:bg-teal-50"
+            onClick={() => updateField("appointmentDate", date)}
+          >{formatCareDate(date)}</button>)}
+        </div>
+      </fieldset> : null}
 
       <label className="text-sm font-bold text-slate-700">
         Appointment date
         <input
           aria-invalid={errors.appointmentDate ? "true" : "false"}
+          aria-describedby={errors.appointmentDate ? `${fieldId}-date-help ${fieldId}-date-error` : `${fieldId}-date-help`}
           className="mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm"
           data-testid="appointment-date-input"
           disabled={submitting || choices.length === 0}
@@ -216,8 +254,9 @@ export function AppointmentBookForm({
           value={values.appointmentDate}
         />
       </label>
+      <p id={`${fieldId}-date-help`} className="-mt-2 text-sm text-slate-600">Choose a suggested date or use the calendar to pick another practice day.</p>
       {errors.appointmentDate ? (
-        <p className="-mt-2 text-sm text-rose-700" data-testid="appointment-date-error">
+        <p id={`${fieldId}-date-error`} role="alert" className="-mt-2 text-sm text-rose-700" data-testid="appointment-date-error">
           {errors.appointmentDate}
         </p>
       ) : null}
@@ -226,6 +265,7 @@ export function AppointmentBookForm({
         Reason for visit (optional)
         <textarea
           aria-invalid={errors.reason ? "true" : "false"}
+          aria-describedby={errors.reason ? `${fieldId}-reason-error` : undefined}
           className="mt-2 min-h-24 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
           data-testid="reason-input"
           disabled={submitting || choices.length === 0}
@@ -239,7 +279,7 @@ export function AppointmentBookForm({
         </span>
       </label>
       {errors.reason ? (
-        <p className="-mt-2 text-sm text-rose-700" data-testid="reason-error">
+        <p id={`${fieldId}-reason-error`} className="-mt-2 text-sm text-rose-700" data-testid="reason-error">
           {errors.reason}
         </p>
       ) : null}

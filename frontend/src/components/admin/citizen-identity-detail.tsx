@@ -2,6 +2,7 @@
 
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
+import { formatCareDateTime } from "@/lib/care-date";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { AdminPortalGuard } from "@/components/admin/admin-portal-guard";
@@ -21,9 +22,7 @@ import { citizenErrorMessage } from "@/lib/citizen/presentation";
 
 function asDate(value: string | null): string {
   if (!value) return "Not recorded";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString();
+  return formatCareDateTime(value);
 }
 
 function CitizenIdentityDetailContent({ userId }: { userId: string }) {

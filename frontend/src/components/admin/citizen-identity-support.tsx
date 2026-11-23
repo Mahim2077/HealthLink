@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { formatCareDateTime } from "@/lib/care-date";
 import { useCallback, useState, type FormEvent } from "react";
 
 import { AdminPortalGuard } from "@/components/admin/admin-portal-guard";
@@ -13,9 +14,7 @@ import { citizenErrorMessage, maskIdentityValue } from "@/lib/citizen/presentati
 
 function asDateTime(value: string | null): string {
   if (!value) return "Not recorded";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString();
+  return formatCareDateTime(value);
 }
 
 type IdentityFilters = {

@@ -115,6 +115,14 @@ def test_cross_facility_pdf_is_private_and_fulfills_only_matching_requests(clien
     rows = requests()
     assert rows[older["id"]]["result_session_id"] == session["id"]
     assert rows[later["id"]]["status"] == rows[unrelated["id"]]["status"] == "REQUESTED"
+    test_path = "/api/v1/citizens/me/diagnostic-tests"
+    completed = client.get(test_path, headers=owner, params={"completed": True, "page_size": 1}).json()
+    assert [item["id"] for item in completed["tests"]] == [older["id"]]
+    assert not completed["has_next"]
+    outstanding = client.get(test_path, headers=owner, params={"completed": False}).json()
+    assert {item["id"] for item in outstanding["tests"]} == {later["id"], unrelated["id"]}
+    assert [item["id"] for item in client.get(CITIZEN, headers=owner, params={"finished": True}).json()] == [session["id"]]
+    assert client.get(CITIZEN, headers=owner, params={"finished": False}).json() == []
     assert client.get("/api/v1/citizens/me/overview", headers=owner).json()["latest_report"]["is_pdf"] is True
     assert client.get("/api/v1/professionals/me/overview", headers=requester).json()["requested_tests"] == 2
     assert client.get("/api/v1/professionals/me/overview", headers=lab_auth).json()["finalized_reports"] == 1

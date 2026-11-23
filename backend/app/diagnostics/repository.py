@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.auth.models import User
-from app.diagnostics.models import DiagnosticTest
+from app.diagnostics.models import DiagnosticTest, DiagnosticTestStatus
 from app.diagnostics.session_models import DiagnosticPdf, LabSession
 from app.facilities.models import HealthcareFacility
 from app.professionals.constants import ProfessionalRoleCode, VerificationStatus
@@ -77,8 +77,21 @@ class DiagnosticsRepository:
             )
         ).one_or_none()
 
-    def list_for_citizen(self, citizen_id: uuid.UUID, page=1, page_size=50) -> list[DiagnosticTest]:
-        return list(self.db.scalars(select(DiagnosticTest).where(DiagnosticTest.citizen_id == citizen_id)
+    def list_for_citizen(self, citizen_id: uuid.UUID, page=1, page_size=50, *, completed: bool | None = None) -> list[DiagnosticTest]:
+        query = select(DiagnosticTest).where(DiagnosticTest.citizen_id == citizen_id)
+        if completed is not None:
+            # Catalog requests derive completion from a qualifying published
+            # report. The stored status remains REQUESTED for these records.
+            has_catalog_report = and_(
+                DiagnosticTest.status == DiagnosticTestStatus.REQUESTED,
+                DiagnosticTest.catalog_code.is_not(None),
+                qualifying_lab_sessions(
+                    DiagnosticTest.citizen_id, DiagnosticTest.catalog_code, DiagnosticTest.created_at
+                ).correlate(DiagnosticTest).exists(),
+            )
+            is_complete = or_(DiagnosticTest.status == DiagnosticTestStatus.COMPLETED, has_catalog_report)
+            query = query.where(is_complete if completed else ~is_complete)
+        return list(self.db.scalars(query
             .order_by(DiagnosticTest.created_at.desc(), DiagnosticTest.id.desc())
             .offset((page - 1) * page_size).limit(page_size + 1)))
 

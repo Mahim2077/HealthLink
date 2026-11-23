@@ -53,7 +53,7 @@ function SettingsContent({ portal, children }: { portal: Portal; children: React
     </header>
     {error ? <ErrorState title="Settings unavailable" message={error} onAction={() => { setError(""); setVersion(v => v + 1); }} /> : !data ? <LoadingState label="Loading settings" /> :
       <div className="mt-5 grid items-start gap-5 sm:mt-7 sm:gap-6 xl:grid-cols-[14rem_minmax(0,1fr)] xl:gap-8">
-        <nav aria-label="Settings sections" className="grid grid-cols-2 gap-2 xl:sticky xl:top-40 xl:grid-cols-1">
+        <nav aria-label="Settings sections" className="grid grid-cols-2 gap-2 xl:sticky xl:top-24 xl:grid-cols-1">
           {sections.map(({ href, label, description, icon: Icon }) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}
             className={"flex min-h-14 items-start gap-3 rounded-xl border px-3 py-3 text-sm transition " + (pathname === href ? "border-[var(--portal-border)] bg-[var(--portal-soft)] text-[var(--portal-strong)]" : "border-transparent text-slate-600 hover:bg-white hover:text-slate-950")}>
             <Icon className="mt-0.5 size-5 shrink-0" aria-hidden="true" /><span className="min-w-0"><span className="block font-semibold">{label}</span><span className="mt-1 hidden text-xs leading-5 text-slate-500 sm:block">{description}</span></span>

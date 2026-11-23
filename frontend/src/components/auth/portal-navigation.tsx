@@ -83,38 +83,6 @@ function isActivePath(pathname: string, href: string): boolean {
   return href === "/citizen/doctors/search" && pathname.startsWith("/citizen/doctors/");
 }
 
-export function PortalTextNavigation({ portal }: { portal: Portal }) {
-  const pathname = usePathname();
-  const navigationItems = useNavigationItems(portal);
-
-  return (
-    <nav
-      aria-label={`${portal.toLowerCase()} page navigation`}
-      className="hl-scrollbar hidden min-h-12 items-stretch overflow-x-auto border-t border-slate-100 px-5 sm:px-8 lg:flex lg:px-10"
-    >
-      <div className="flex min-w-max items-stretch gap-5 xl:gap-6">
-        {navigationItems.map(({ href, label }) => {
-          const active = isActivePath(pathname, href);
-          return (
-            <Link
-              aria-current={active ? "page" : undefined}
-              className={`relative inline-flex min-h-12 items-center whitespace-nowrap text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[var(--portal-accent)] ${
-                active
-                  ? "text-[var(--portal-strong)] after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-[var(--portal-accent)]"
-                  : "text-slate-600 hover:text-[var(--portal-strong)]"
-              }`}
-              href={href}
-              key={href}
-            >
-              {label}
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
-  );
-}
-
 export function PortalNavigation({
   collapsed = false,
   onNavigate,

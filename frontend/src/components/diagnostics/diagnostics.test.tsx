@@ -114,15 +114,17 @@ describe("Diagnostic safety and assignment", () => {
 
   it("merges citizen requests, finalized-result access, and trends into one diagnostic section", async () => {
     mocks.auth.mockReturnValue({ status: "authenticated", isRequiredPortal: true, claims: { sid: "citizen" }, refreshSession: vi.fn() });
-    mocks.citizen.mockResolvedValue({ tests: [{ ...testRecord, status: "COMPLETED" }] });
+    mocks.citizen.mockImplementation(async (_page, completed) => ({ tests: completed ? [{ ...testRecord, status: "COMPLETED" }] : [] }));
     render(<DiagnosticsPage portal="CITIZEN" />);
 
     expect(screen.getByRole("heading", { level: 1, name: "Diagnostic tests" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Requests and results" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Tests recommended by your doctor" })).toBeInTheDocument();
+    expect(mocks.citizen).toHaveBeenCalledWith(1, false);
+    fireEvent.click(screen.getByRole("button", { name: "Reports" }));
     expect(screen.getByRole("heading", { name: "Numeric result trends" })).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "View results" })).toHaveAttribute("href", "/citizen/diagnostic-tests/test-1");
     expect(await screen.findByText("No numeric results")).toBeInTheDocument();
-    expect(mocks.citizen).toHaveBeenCalledOnce();
+    expect(mocks.citizen).toHaveBeenLastCalledWith(1, true);
     expect(mocks.trends).toHaveBeenCalledWith(1);
   });
 

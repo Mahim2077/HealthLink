@@ -7,6 +7,7 @@ import {
   type ClosureReason, type LabSession, type SessionStatus, type TestChoice,
 } from "@/lib/diagnostics/session-api";
 import { DiagnosticPdfPreview } from "./diagnostic-pdf";
+import { formatCareDate, formatCareDateTime } from "@/lib/care-date";
 import { TestPicker } from "./test-picker";
 
 const button = "min-h-11 rounded-xl border border-slate-300 px-4 text-sm font-semibold disabled:opacity-50";
@@ -23,6 +24,7 @@ type Run = (action: () => Promise<LabSession | void>, reportAction?: "finish" | 
 
 function LabReportActions({ session, run, busy }: { session: LabSession; run: Run; busy: boolean }) {
   const [file, setFile] = useState<File | null>(null);
+  const [replaceDraft, setReplaceDraft] = useState(false);
   const [correction, setCorrection] = useState<TestChoice | null>(null);
   const [testedAt, setTestedAt] = useState("");
   const [preview, setPreview] = useState(false);
@@ -31,12 +33,20 @@ function LabReportActions({ session, run, busy }: { session: LabSession; run: Ru
   const publishedVersion = session.report_version;
   const finishing = session.status === "PERFORMED";
   return <div className="space-y-3">
-    <h4 className="font-semibold">Original report PDF</h4>
+    <h4 className="font-semibold">Report PDF</h4>
+    {revision !== null ? (
+      <button type="button" className={button} aria-expanded={replaceDraft} onClick={() => setReplaceDraft(open => !open)}>
+        {replaceDraft ? "Keep current draft" : "Replace draft PDF"}
+      </button>
+    ) : null}
+    {revision === null || replaceDraft ? (
     <form className="space-y-2" onSubmit={event => {
       event.preventDefault();
       if (file) void run(async () => {
         const updated = await stageLabPdf(session.id, file, correction?.code, testedAt ? new Date(testedAt).toISOString() : undefined);
         setPreview(false);
+        setFile(null);
+        setReplaceDraft(false);
         return updated;
       }, finishing ? undefined : "history");
     }}>
@@ -54,11 +64,13 @@ function LabReportActions({ session, run, busy }: { session: LabSession; run: Ru
         <button type="submit" className={button}>Upload PDF</button>
       </fieldset>
     </form>
-    {revision !== null && <div className="space-y-2">
+    ) : null}
+    {revision !== null && <div className="space-y-3 rounded-xl border border-sky-200 bg-sky-50 p-4">
+      <h5 className="font-semibold text-sky-950">Draft {revision} · Ready to review</h5>
       <p role="status" className="text-sm text-slate-600">
         {finishing ? "PDF uploaded. Finish the lab session to share the report with the patient." : "Updated PDF uploaded. Publish it to make it available to the patient."}
       </p>
-      <p className="text-sm text-slate-600">{session.draft_test_name}{session.draft_tested_at && ` · Test time ${new Date(session.draft_tested_at).toLocaleString()}`}</p>
+      <p className="text-sm text-slate-600">{session.draft_test_name}{session.draft_tested_at && ` · Test time ${formatCareDateTime(session.draft_tested_at)}`}</p>
       <button type="button" className={button} aria-expanded={preview} onClick={() => setPreview(value => !value)}>
         {preview ? "Hide draft PDF" : "Preview draft PDF"}
       </button>
@@ -102,11 +114,25 @@ function LabActions({ session, busy, run }: { session: LabSession; busy: boolean
   const [stepTime, setStepTime] = useState("");
   const { id, status } = session;
   const active = ["ACCEPTED", "CHECKED_IN", "COLLECTED", "PERFORMED"].includes(status);
+  const steps = [
+    { name: "Accepted", statuses: ["ACCEPTED", "CHECKED_IN", "COLLECTED", "PERFORMED", "PUBLISHED"] },
+    { name: "Patient present", statuses: ["CHECKED_IN", "COLLECTED", "PERFORMED", "PUBLISHED"] },
+    { name: "Test performed", statuses: ["PERFORMED", "PUBLISHED"] },
+    { name: "Report shared", statuses: ["PUBLISHED"] },
+  ];
   const recordStep = (step: "COLLECTED" | "PERFORMED") => run(async () => {
     await advanceLabSession(id, step, stepTime ? new Date(stepTime).toISOString() : undefined);
     setStepTime("");
   });
   return <>
+    {active || status === "PUBLISHED" ? <ol aria-label="Lab progress" className="flex flex-wrap gap-2 text-xs">
+      {steps.map(step => {
+        const complete = step.statuses.includes(status);
+        return <li key={step.name} className="rounded-full border border-slate-200 px-3 py-1">
+          {step.name}<span className="sr-only">{complete ? " · Complete" : " · Pending"}</span><span aria-hidden="true">{complete ? " ✓" : " · Pending"}</span>
+        </li>;
+      })}
+    </ol> : null}
     {(status === "CHECKED_IN" || status === "COLLECTED") && <label className="block text-sm">
       Actual step time in your local time (leave blank to use now)
       <input type="datetime-local" className={input} value={stepTime} onChange={event => setStepTime(event.target.value)} />
@@ -153,11 +179,12 @@ function SessionPagination({ page, count, busy, label, onPage }: {
   </nav>;
 }
 
-export function DiagnosticSessions({ lab = false, selection = null, onSelection, onRefresh, doctorAssignedTests }: {
+export function DiagnosticSessions({ lab = false, citizenView = "sessions", selection = null, onSelection, onCreated, doctorAssignedTests }: {
   lab?: boolean;
+  citizenView?: "arrange" | "sessions" | "reports";
   selection?: TestChoice | null;
   onSelection?: (choice: TestChoice | null) => void;
-  onRefresh?: () => void;
+  onCreated?: () => void;
   doctorAssignedTests?: ReactNode;
 }) {
   const [sessions, setSessions] = useState<LabSession[] | null>(null);
@@ -169,6 +196,8 @@ export function DiagnosticSessions({ lab = false, selection = null, onSelection,
   const [historyPage, setHistoryPage] = useState(1);
   const [finishedSessions, setFinishedSessions] = useState<LabSession[] | null>(null);
   const [historyError, setHistoryError] = useState("");
+  const [newlyFinishedId, setNewlyFinishedId] = useState<string | null>(null);
+  const historyHeading = useRef<HTMLHeadingElement>(null);
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState("");
   const [deadline, setDeadline] = useState("");
@@ -176,18 +205,18 @@ export function DiagnosticSessions({ lab = false, selection = null, onSelection,
   const createAttempt = useRef<{ id: string; code: string } | null>(null);
 
   useEffect(() => {
+    if (!lab && citizenView === "arrange") return;
     let active = true;
-    void getLabSessions(lab, page, lab ? false : undefined).then(data => {
+    void getLabSessions(lab, page, !lab && citizenView === "reports").then(data => {
       if (active) {
         setSessions(data);
         setLoadError("");
-        if (reload > 0) onRefresh?.();
       }
     }, reason => {
       if (active) setLoadError(reason instanceof Error ? reason.message : "Unable to load lab sessions.");
     });
     return () => { active = false; };
-  }, [lab, onRefresh, page, reload]);
+  }, [lab, citizenView, page, reload]);
   useEffect(() => {
     if (!lab || !historyOpen) return;
     let active = true;
@@ -202,9 +231,13 @@ export function DiagnosticSessions({ lab = false, selection = null, onSelection,
     return () => { active = false; };
   }, [lab, historyOpen, historyPage, reload]);
   useEffect(() => {
+    if (historyOpen && newlyFinishedId) historyHeading.current?.focus();
+  }, [historyOpen, newlyFinishedId]);
+  useEffect(() => {
+    if (!lab && citizenView === "arrange") return;
     const timer = window.setInterval(() => { if (!document.hidden) setReload(value => value + 1); }, 30_000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [lab, citizenView]);
 
   const run: Run = async (action, reportAction) => {
     if (locked.current) return;
@@ -224,6 +257,7 @@ export function DiagnosticSessions({ lab = false, selection = null, onSelection,
           setHistoryPage(1);
           setHistoryOpen(true);
           setHistoryError("");
+          setNewlyFinishedId(updated.id);
         } else {
           setFinishedSessions(current => current?.map(session => session.id === updated.id ? updated : session) ?? null);
         }
@@ -246,6 +280,7 @@ export function DiagnosticSessions({ lab = false, selection = null, onSelection,
     await startLabSession(attempt.id, catalogCode);
     createAttempt.current = null;
     onSelection?.(null);
+    onCreated?.();
     if (page !== 1) { setPage(1); setSessions(null); }
   });
 
@@ -253,14 +288,14 @@ export function DiagnosticSessions({ lab = false, selection = null, onSelection,
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-semibold">{session.test_name}</h3>
-          <p className="text-sm text-slate-600">{[session.patient_name, session.facility_name, new Date(session.created_at).toLocaleDateString()].filter(Boolean).join(" · ")}</p>
+          <p className="text-sm text-slate-600">{[session.patient_name, session.facility_name, formatCareDate(session.created_at)].filter(Boolean).join(" · ")}</p>
         </div>
         <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-900">
           {session.status === "PUBLISHED" && session.report_version === null ? "Report withdrawn"
             : lab && session.status === "PUBLISHED" ? "Session finished" : labels[session.status]}
         </span>
       </div>
-      {session.status === "ACCEPTED" && session.attendance_deadline && <p className="text-sm">Arrive by {new Date(session.attendance_deadline).toLocaleString()}.</p>}
+      {session.status === "ACCEPTED" && session.attendance_deadline && <p className="text-sm">Arrive by {formatCareDateTime(session.attendance_deadline)}.</p>}
       {session.closed_reason && <p className="text-sm">{closureReasons[session.closed_reason]}</p>}
       {lab ? <LabActions session={session} busy={busy} run={run} /> : <>
         {session.status === "REQUESTED" && <div className="flex flex-wrap items-center gap-3">
@@ -277,12 +312,12 @@ export function DiagnosticSessions({ lab = false, selection = null, onSelection,
   </article>;
 
   return <>
-    <section id="diagnostic-new" className="space-y-4" aria-label="Lab sessions">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold">{lab ? "Lab sessions" : "Your lab sessions"}</h2>
+    <section id="diagnostic-new" className="scroll-mt-24 space-y-4" tabIndex={-1} aria-label={citizenView === "reports" ? "Reports from your lab sessions" : "Lab sessions"}>
+      {citizenView !== "arrange" ? <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-xl font-bold">{lab ? "Active lab sessions" : citizenView === "reports" ? "Reports from your lab sessions" : "Your lab sessions"}</h2>
         <button type="button" className={button} onClick={() => setReload(value => value + 1)}>Refresh sessions</button>
-      </div>
-      {lab ? <form className="hl-card space-y-3 p-5" onSubmit={event => {
+      </div> : null}
+      {lab ? <details className="hl-card p-4"><summary className="min-h-9 cursor-pointer font-semibold">Accept a request</summary><form className="mt-2 space-y-3" onSubmit={event => {
         event.preventDefault();
         void run(async () => {
           await acceptLabSession(code.trim(), new Date(deadline).toISOString());
@@ -291,11 +326,10 @@ export function DiagnosticSessions({ lab = false, selection = null, onSelection,
           if (page !== 1) { setPage(1); setSessions(null); }
         });
       }}>
-        <h3 className="font-semibold">Accept a request</h3>
         <label className="block text-sm">Patient’s session code<input className={input} value={code} onChange={event => setCode(event.target.value)} required maxLength={32} autoComplete="off" /></label>
         <label className="block text-sm">Attendance deadline in your local time<input className={input} value={deadline} onChange={event => setDeadline(event.target.value)} required type="datetime-local" /></label>
         <button type="submit" className={primary} disabled={busy}>Accept request</button>
-      </form> : onSelection && <form className="hl-card space-y-3 p-5" onSubmit={event => {
+      </form></details> : citizenView === "arrange" && onSelection && <form className="hl-card space-y-3 p-5" onSubmit={event => {
         event.preventDefault();
         if (selection) void create(selection.code);
       }}>
@@ -305,15 +339,21 @@ export function DiagnosticSessions({ lab = false, selection = null, onSelection,
         <button type="submit" className={primary} disabled={!selection || busy}>Start session</button>
       </form>}
       {error && !error.inHistory && <p role="alert" className="text-sm text-rose-700">{error.message}</p>}
-      {loadError ? <p role="alert" className="text-sm text-rose-700">{loadError}</p> : !sessions ? <p role="status">Loading lab sessions…</p> : sessions.length === 0 && <p className="text-sm text-slate-600">No lab sessions on this page.</p>}
+      {citizenView !== "arrange" ? <>
+      {loadError ? <p role="alert" className="text-sm text-rose-700">{loadError}</p> : !sessions ? <p role="status">Loading lab sessions…</p> : sessions.length === 0 && <p className="text-sm text-slate-600">{citizenView === "reports" ? "No lab session reports yet." : "No lab sessions on this page."}</p>}
       {sessions?.slice(0, pageSize).map(renderSession)}
       {sessions && <SessionPagination page={page} count={sessions.length} busy={busy} label="Lab session pages"
         onPage={next => { setPage(next); setSessions(null); }} />}
+      </> : null}
     </section>
-    {lab && <details className="space-y-4" open={historyOpen} onToggle={event => setHistoryOpen(event.currentTarget.open)}>
+    {lab && <details className="space-y-4" open={historyOpen} onToggle={event => {
+      setHistoryOpen(event.currentTarget.open);
+      if (!event.currentTarget.open) setNewlyFinishedId(null);
+    }}>
       <summary className="min-h-11 cursor-pointer font-semibold">Previously assigned diagnostic tests</summary>
       <section className="space-y-3" aria-labelledby="finished-lab-sessions-heading">
-        <h2 id="finished-lab-sessions-heading" className="text-lg font-semibold">Finished lab sessions</h2>
+        <h2 id="finished-lab-sessions-heading" ref={historyHeading} tabIndex={-1} className="scroll-mt-24 text-lg font-semibold">Finished lab sessions</h2>
+        {newlyFinishedId ? <p role="status" className="text-sm font-semibold text-emerald-700">Lab session finished. The report is available to the patient.</p> : null}
         {error?.inHistory && <p role="alert" className="text-sm text-rose-700">{error.message}</p>}
         {historyError ? <p role="alert" className="text-sm text-rose-700">{historyError}</p> : !finishedSessions ? <p role="status">Loading finished lab sessions…</p> : finishedSessions.length === 0 && <p className="text-sm text-slate-600">No finished lab sessions on this page.</p>}
         {finishedSessions?.slice(0, pageSize).map(renderSession)}

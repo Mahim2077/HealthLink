@@ -2,7 +2,11 @@
 import { apiClient } from "@/lib/api/client";
 import type { DiagnosticStatus, DiagnosticTest, DiagnosticTestList, TechnicianChoice } from "./types";
 
-export const listCitizenDiagnostics = (page = 1) => apiClient.get<DiagnosticTestList>(`citizens/me/diagnostic-tests?page=${page}&page_size=20`);
+export const listCitizenDiagnostics = (page = 1, completed?: boolean) => {
+  const query = new URLSearchParams({ page: String(page), page_size: "20" });
+  if (completed !== undefined) query.set("completed", String(completed));
+  return apiClient.get<DiagnosticTestList>(`citizens/me/diagnostic-tests?${query}`);
+};
 export const listProfessionalDiagnostics = (page = 1) => apiClient.get<DiagnosticTestList>(`professionals/me/diagnostic-tests?page=${page}&page_size=20`);
 export const listDiagnosticTechnicians = (search = "", context?: { test_id?: string; visit_id?: string }) => {
   const params = new URLSearchParams({ search });

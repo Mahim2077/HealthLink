@@ -60,7 +60,7 @@ export function ProfessionalLoginForm() {
           Role-aware access
         </p>
         <h1 className="mt-4 font-display text-4xl font-bold tracking-[-0.05em] text-slate-950 sm:text-5xl">
-          Enter the role you intend to use.
+          Choose your professional role.
         </h1>
         <p className="mt-5 max-w-xl text-base leading-7 text-slate-600">
           Your selected application becomes the active context for this

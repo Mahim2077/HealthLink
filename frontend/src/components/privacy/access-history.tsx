@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { formatCareDateTime } from "@/lib/care-date";
 import { useEffect, useState } from "react";
 import { LabPortalGate } from "@/components/diagnostics/lab-report-page";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/async-state";
@@ -29,7 +30,7 @@ export function AccessHistoryPanel() {
       <p className="mt-1 text-sm text-slate-600">{item.role ?? "Account activity"}{item.facility ? ` · ${item.facility}` : ""}</p>
       <p className="mt-3 capitalize">{readable(item.action)} · {readable(item.resource_type)}</p>
       {item.access_source ? <p className="mt-1 text-sm">Access through {readable(item.access_source)}</p> : null}
-      <time dateTime={item.created_at} className="mt-2 block text-sm text-slate-600">{new Date(item.created_at).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })} (Dhaka)</time>
+      <time dateTime={item.created_at} className="mt-2 block text-sm text-slate-600">{formatCareDateTime(item.created_at)}</time>
     </article>) : <EmptyState title="No access activity" message="Recorded access to your medical information will appear here." />}
     {page > 1 || data.has_next ? <nav aria-label="Access history pages" className="flex items-center gap-4">
       <button className="min-h-11 rounded-xl border px-4 disabled:opacity-50" disabled={page === 1} onClick={() => { setData(null); setPage(p => p - 1); }}>Previous</button>

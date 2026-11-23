@@ -277,9 +277,22 @@ def _materialise_items(payload_items: Iterable) -> list[PrescriptionItem]:
 
 
 def _prescription_view(
-    prescription: Prescription, *, can_edit: bool = False
+    prescription: Prescription, *, can_edit: bool = False, db: Session | None = None
 ) -> PrescriptionView:
     visit = prescription.visit
+    record_context = {}
+    if db is not None:
+        doctor = _doctor_header_for(
+            db, prescription.author_doctor_role_registration_id, facility_id=visit.facility_id
+        )
+        patient_name, _ = _patient_summary(db, prescription.citizen_id, visit_date=visit.visit_date)
+        record_context = dict(
+            patient_name=patient_name,
+            doctor_name=doctor.full_name,
+            facility_name=doctor.facility_name,
+            encounter_at=visit.visit_date,
+            visit_status=visit.status,
+        )
     return PrescriptionView(
         id=prescription.id,
         visit_id=prescription.visit_id,
@@ -306,6 +319,7 @@ def _prescription_view(
         can_edit=can_edit,
         created_at=prescription.created_at,
         updated_at=prescription.updated_at,
+        **record_context,
     )
 
 
@@ -391,7 +405,7 @@ class PrescriptionsService:
                 "queue.",
                 status_code=403,
             )
-        return _prescription_view(prescription, can_edit=True)
+        return _prescription_view(prescription, can_edit=True, db=self._db)
 
     def read_for_citizen(
         self,
@@ -408,7 +422,7 @@ class PrescriptionsService:
             raise HealthLinkError(
                 "Prescription not found.", status_code=404
             )
-        return _prescription_view(prescription)
+        return _prescription_view(prescription, db=self._db)
 
     # ---- write paths --------------------------------------------------
 

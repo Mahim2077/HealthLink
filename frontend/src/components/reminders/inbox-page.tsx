@@ -141,7 +141,9 @@ export function InboxWorkspace({ portal, sessionId }: { portal: Portal; sessionI
         <button className={button} disabled={busy} onClick={reload} type="button">Refresh inbox</button>
       </div>
       {error ? <p className="rounded-xl bg-rose-50 p-3 text-rose-800" role="alert">{error}</p> : null}
-      {data.items.length === 0 ? <EmptyState title="Your inbox is empty" message="Reminders and account updates will appear here." /> : (
+      {data.items.length === 0 ? <EmptyState title="Your inbox is empty" message="Reminders and account updates will appear here." action={
+        portal === "CITIZEN" ? <Link className="hl-button-secondary" href="/citizen/reminders">Manage medicine reminders</Link> : undefined
+      } /> : (
         <ul className="space-y-3">
           {data.items.map((item) => {
             const destination = destinations[portal]?.[item.kind];

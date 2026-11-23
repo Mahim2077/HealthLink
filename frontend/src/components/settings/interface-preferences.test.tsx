@@ -46,7 +46,7 @@ it("responds to other-tab changes and storage clearing", () => {
   });
   expect(screen.getByRole("combobox", { name: /^Desktop sidebar/ })).toHaveValue("expanded");
   act(() => { localStorage.clear(); window.dispatchEvent(new StorageEvent("storage", { key: null })); });
-  expect(screen.getByRole("combobox", { name: /^Desktop sidebar/ })).toHaveValue("compact");
+  expect(screen.getByRole("combobox", { name: /^Desktop sidebar/ })).toHaveValue("expanded");
 });
 it("shows a useful error when storage is blocked", () => {
   render(<DisplaySettings />);

@@ -60,11 +60,12 @@ export function InboxLink({ portal, sessionId }: { portal: Portal; sessionId?: s
     <Link
       aria-current={isInbox ? "page" : undefined}
       aria-label={count ? `Inbox, ${count} unread` : "Inbox"}
-      className="relative flex size-11 shrink-0 items-center justify-center rounded-xl text-[var(--portal-strong)] hover:bg-[var(--portal-soft)] focus-visible:outline-2 focus-visible:outline-[var(--portal-accent)]"
+      className="relative flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-xl px-2 text-[var(--portal-strong)] hover:bg-[var(--portal-soft)] focus-visible:outline-2 focus-visible:outline-[var(--portal-accent)]"
       href={href}
       title="Inbox"
     >
-      <BellIcon aria-hidden="true" className="size-6" />
+      <BellIcon aria-hidden="true" className="size-5" />
+      <span className="hidden text-sm font-semibold sm:inline">Inbox</span>
       {count > 0 ? (
         <span aria-hidden="true" className="absolute right-0 top-0 min-w-4 rounded-full bg-[var(--portal-accent)] px-1 text-center text-[0.65rem] font-bold leading-4 text-white">
           {count > 99 ? "99+" : count}

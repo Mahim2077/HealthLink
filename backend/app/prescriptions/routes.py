@@ -95,7 +95,7 @@ def get_prescription(
     # Professional access is already resolved by the canonical dependency.
     # Do not reuse the finalized-only citizen service for authorized draft reads.
     result = _prescription_view(
-        prescription, can_edit=access.actor_kind == "author_doctor"
+        prescription, can_edit=access.actor_kind == "author_doctor", db=db
     )
     AuditService(db).record(auth=access.auth, citizen_id=prescription.citizen_id,
         resource_type="PRESCRIPTION", resource_id=access.prescription_id,

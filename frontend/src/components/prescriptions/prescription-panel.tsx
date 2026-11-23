@@ -1,5 +1,7 @@
 "use client";
 
+import { formatCareDateTime } from "@/lib/care-date";
+
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -256,6 +258,15 @@ export function PrescriptionPanel({
         ) : null}
       </header>
 
+      {prescription?.encounter_at ? (
+        <dl className="mt-4 grid gap-3 rounded-xl bg-slate-50 p-4 text-sm sm:grid-cols-2">
+          <div><dt className="font-semibold">Patient</dt><dd>{prescription.patient_name || "Name unavailable"}</dd></div>
+          <div><dt className="font-semibold">Prescribing doctor</dt><dd>{prescription.doctor_name || "Name unavailable"}</dd></div>
+          <div><dt className="font-semibold">Consultation</dt><dd><time dateTime={prescription.encounter_at}>{formatCareDateTime(prescription.encounter_at)}</time></dd></div>
+          <div><dt className="font-semibold">Facility and status</dt><dd>{prescription.facility_name || "Facility unavailable"} · {prescription.visit_status === "FINALIZED" ? "Finalized" : "Draft"}</dd></div>
+        </dl>
+      ) : null}
+
       {canEdit ? (
         <PrescriptionForm
           key={prescription?.updated_at ?? `new-${visitId}`}
@@ -277,7 +288,7 @@ export function PrescriptionPanel({
             <div>
               <p className="text-sm font-bold text-slate-900">Printable prescription</p>
               <p className="mt-1 text-xs text-slate-600">
-                Generated securely from this structured record when you open it. No PDF file is stored.
+                View or download a printable copy of this prescription.
               </p>
             </div>
             <button
@@ -286,7 +297,7 @@ export function PrescriptionPanel({
               onClick={() => void openPdf(prescription)}
               type="button"
             >
-              {loadingPdf ? "Generating PDF…" : "Generate PDF"}
+              {loadingPdf ? "Opening PDF…" : "Open prescription PDF"}
             </button>
           </div>
           {pdfError ? (

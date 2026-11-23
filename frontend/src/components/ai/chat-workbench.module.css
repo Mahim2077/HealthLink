@@ -47,8 +47,8 @@
 .messageActions svg { width:17px; height:17px; }
 .safety { font-size:11px; line-height:1.7; color:var(--text-muted); }
 .safety summary { cursor:pointer; width:fit-content; padding:4px 0; }
-.empty { max-width:640px; margin:clamp(20px,5vh,64px) auto; text-align:center; padding:0 16px; }
-.empty h2 { font-size:23px; font-weight:650; letter-spacing:-.035em; margin:20px 0 10px; }
+.empty { max-width:640px; margin:clamp(12px,2vh,24px) auto; text-align:center; padding:0 16px; }
+.empty h2 { font-size:23px; font-weight:650; letter-spacing:-.035em; margin:12px 0 8px; }
 .empty>p { font-size:14px; line-height:1.8; color:var(--text-muted); }
 .starters { display:grid; gap:10px; margin:24px auto 0; max-width:460px; }
 .starters button { min-height:48px; border:1px solid var(--healthlink-border); border-radius:10px; padding:10px 16px; font-size:13px; text-align:left; line-height:1.6; background:var(--surface-subtle); }

@@ -524,6 +524,11 @@ def test_doctor_can_read_own_prescription(
     body = response.json()
     assert body["id"] == prescription_id
     assert body["can_edit"] is True
+    assert body["facility_name"] == "Rx Read Clinic"
+    assert body["doctor_name"]
+    assert body["patient_name"]
+    assert body["encounter_at"]
+    assert body["visit_status"] == "DRAFT"
 
 
 def test_update_prescription_replaces_items_and_clinical_record(
@@ -782,6 +787,8 @@ def test_citizen_only_reads_own_prescription_after_appointment_is_finished(
     assert body["id"] == prescription_id
     assert body["citizen_id"] == str(citizen_id)
     assert body["can_edit"] is False
+    assert body["visit_status"] == "FINALIZED"
+    assert body["encounter_at"] == doctor_read.json()["encounter_at"]
     pdf = client.get(pdf_path, headers=citizen_headers)
     assert pdf.status_code == 200, pdf.text
     assert pdf.content == b"%PDF-publication-check"

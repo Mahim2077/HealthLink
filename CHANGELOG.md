@@ -1,5 +1,13 @@
 # HealthLink changelog
 
+## 1.1.3
+
+- Bring allergies, conditions, and current medicines into view during consultations. Show the prescribing clinician, facility, and visit details on prescription records.
+- Make doctor search and appointment booking easier on mobile. Show available dates up front and move focus to fields that need attention.
+- Give citizens separate views for diagnostic recommendations, lab sessions, and reports. Help technicians review and finish staged PDFs and then open the finished session in history.
+- Simplify portal navigation, improve sign-in and recovery guidance, and add searchable filters to the admin facility registry.
+- Patch Next.js and its lint configuration to 16.4.6 and use Webpack for the production build.
+
 ## 1.1.2
 
 - Move finished lab sessions to **Previously assigned diagnostic tests**, where technicians can reopen and manage published reports. Paginate finished and unfinished sessions independently.

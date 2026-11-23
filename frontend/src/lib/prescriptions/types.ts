@@ -26,6 +26,11 @@ export type PrescriptionView = Omit<PrescriptionPayload, "items"> & {
   visit_id: string;
   citizen_id: string;
   author_doctor_role_registration_id: string;
+  patient_name?: string | null;
+  doctor_name?: string | null;
+  facility_name?: string | null;
+  encounter_at?: string | null;
+  visit_status?: string | null;
   items: PrescriptionItemView[];
   can_edit: boolean;
   created_at: string;

@@ -9,7 +9,7 @@ export type InterfacePreferences = {
   theme: "light" | "dark" | "system";
 };
 export const DEFAULT_INTERFACE_PREFERENCES: InterfacePreferences = {
-  textSize: "standard", motion: "system", navigation: "compact", theme: "light",
+  textSize: "standard", motion: "system", navigation: "expanded", theme: "light",
 };
 export const INTERFACE_PREFERENCES_KEY = "healthlink.interface.v1";
 const changedEvent = "healthlink-interface-change";
@@ -22,7 +22,7 @@ export function parseInterfacePreferences(raw: string | null): InterfacePreferen
     return {
       textSize: record.textSize === "large" ? "large" : "standard",
       motion: record.motion === "reduced" ? "reduced" : "system",
-      navigation: record.navigation === "expanded" ? "expanded" : "compact",
+      navigation: record.navigation === "compact" ? "compact" : "expanded",
       theme: record.theme === "dark" || record.theme === "system" ? record.theme : "light",
     };
   } catch { return DEFAULT_INTERFACE_PREFERENCES; }

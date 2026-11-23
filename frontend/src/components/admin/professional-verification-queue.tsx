@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { formatCareDateTime } from "@/lib/care-date";
 import { useCallback, useEffect, useState } from "react";
 
 import { AdminPortalGuard } from "@/components/admin/admin-portal-guard";
@@ -47,7 +48,7 @@ function ProfessionalVerificationQueueContent() {
       {rows === null && !error ? <LoadingState description="Loading professional applications." label="Loading verification queue" /> : null}
       {error ? <ErrorState message={error} onAction={() => { setError(null); setRows(null); void load(); }} title="Verification queue unavailable" /> : null}
       {visibleRows?.length === 0 && !error ? <EmptyState message={query.trim() ? "No application matches this search in the selected status." : "There are no applications in this status view."} title={query.trim() ? "No matching applications" : "Queue is clear"} /> : null}
-      <div className="grid gap-4">{visibleRows?.map((row) => <article className="rounded-[1.4rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6" key={row.id}><div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between"><div><div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-bold text-slate-950">{row.first_name} {row.last_name}</h2><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${statusStyle[row.verification_status]}`}>{row.verification_status === "PENDING" ? "Pending review" : row.verification_status === "VERIFIED" ? "Verified" : "Rejected"}</span></div><p className="mt-2 text-sm font-semibold text-indigo-800">{row.role_name} · {row.designation}</p><p className="mt-2 text-sm text-slate-600">Submitted facility: {row.facility_name_submitted}</p><p className="mt-1 text-xs text-slate-500">Submitted {new Date(row.submitted_at).toLocaleString()}</p></div><Link className="inline-flex min-h-11 items-center justify-center rounded-xl bg-indigo-700 px-5 text-sm font-bold text-white" href={`/admin/professional-registrations/${row.id}`}>Review application</Link></div></article>)}</div>
+      <div className="grid gap-4">{visibleRows?.map((row) => <article className="rounded-[1.4rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-4" key={row.id}><div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between"><div><div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-bold text-slate-950">{row.first_name} {row.last_name}</h2><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${statusStyle[row.verification_status]}`}>{row.verification_status === "PENDING" ? "Pending review" : row.verification_status === "VERIFIED" ? "Verified" : "Rejected"}</span></div><p className="mt-2 text-sm font-semibold text-indigo-800">{row.role_name} · {row.designation}</p><p className="mt-2 text-sm text-slate-600">Submitted facility: {row.facility_name_submitted}</p><p className="mt-1 text-xs text-slate-500">Submitted {formatCareDateTime(row.submitted_at)}</p></div><Link className="inline-flex min-h-11 items-center justify-center rounded-xl bg-indigo-700 px-5 text-sm font-bold text-white" href={`/admin/professional-registrations/${row.id}`}>Review application</Link></div></article>)}</div>
     </section>
   </main>;
 }

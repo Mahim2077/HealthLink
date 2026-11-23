@@ -76,12 +76,14 @@ describe("PortalShell", () => {
     });
   });
 
-  it("starts collapsed and expands into a keyboard-resizable navigation", async () => {
+  it("defaults to one labeled navigation with a keyboard-resizable sidebar", async () => {
     renderShell();
     expect(
-      screen.getByRole("navigation", { name: "citizen page navigation" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("navigation", { name: "citizen page navigation" }),
+    ).not.toBeInTheDocument();
     const sidebar = screen.getByLabelText("Citizen portal sidebar");
+    expect(sidebar).toHaveStyle({ width: "260px" });
+    fireEvent.click(screen.getByRole("button", { name: "Collapse navigation" }));
     expect(sidebar).toHaveStyle({ width: "84px" });
 
     fireEvent.click(screen.getByRole("button", { name: "Expand navigation" }));

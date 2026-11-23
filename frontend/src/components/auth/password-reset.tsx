@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
 import { EmailCodeForm } from "@/components/auth/email-code-form";
+import { AccountAccessHelp } from "@/components/auth/account-access-help";
 import { citizenInputClassName, FormField } from "@/components/citizen/form-field";
 import { StatusAlert } from "@/components/citizen/status-alert";
 import {
@@ -140,7 +141,7 @@ export function PasswordReset({ portal }: { portal: Portal }) {
         {step.name === "complete" ? (
           <StatusAlert tone="success" message="Your previous sessions were signed out. Sign in with your new password." />
         ) : (
-          <p className="text-sm leading-6 text-slate-600">If your recovery email is unverified or you can no longer access it, contact HealthLink support.</p>
+          <AccountAccessHelp />
         )}
         <Link className={step.name === "complete" ? "hl-button-primary" : "text-sm font-semibold underline underline-offset-4"} href={loginHref}>
           Return to sign-in

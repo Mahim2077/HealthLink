@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { formatCareDateTime } from "@/lib/care-date";
 import { usePortalAuth } from "@/components/auth/auth-provider";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/async-state";
 import { useUnsavedChanges } from "@/components/ui/use-unsaved-changes";
@@ -21,11 +22,17 @@ function draftOf(profile: EmergencyProfile): EmergencyInput {
 
 export function EmergencyProfileSummary({ profile }: { profile: EmergencyProfile }) {
   return <div>
-    <p className="mb-4 text-sm text-slate-600">Citizen-provided information. Last updated: {profile.updated_at ? new Date(profile.updated_at).toLocaleString() : "Not yet provided"}.</p>
-    <dl className="grid gap-4 sm:grid-cols-2">
-      <div><dt className="font-semibold">Blood group</dt><dd>{profile.blood_group || "Not recorded"}</dd></div>
-      {fields.map(({ key, label }) => <div key={key}><dt className="font-semibold">{label}</dt><dd className="whitespace-pre-wrap break-words text-slate-700">{profile[key] || "Not recorded"}</dd></div>)}
+    <p className="mb-3 text-sm text-slate-600">Provided by the citizen · {profile.updated_at ? `Updated ${formatCareDateTime(profile.updated_at)}` : "No update recorded"}</p>
+    <dl className="grid gap-3 text-sm sm:grid-cols-3">
+      {fields.slice(0, 3).map(({ key, label }) => <div key={key}><dt className="font-semibold">{label}</dt><dd className="whitespace-pre-wrap break-words text-slate-700">{profile[key]?.trim() || "Not recorded"}</dd></div>)}
     </dl>
+    <details className="mt-3 text-sm">
+      <summary className="min-h-8 cursor-pointer font-semibold">Emergency contact and other details</summary>
+      <dl className="mt-2 grid gap-3 sm:grid-cols-2">
+        <div><dt className="font-semibold">Blood group</dt><dd>{profile.blood_group || "Not recorded"}</dd></div>
+        {fields.slice(3).map(({ key, label }) => <div key={key}><dt className="font-semibold">{label}</dt><dd className="whitespace-pre-wrap break-words text-slate-700">{profile[key]?.trim() || "Not recorded"}</dd></div>)}
+      </dl>
+    </details>
   </div>;
 }
 
@@ -50,7 +57,9 @@ export function EmergencyProfileEditor({ initial }: { initial: EmergencyProfile 
   }
   return <form onSubmit={save} className="space-y-5">
     <p className="text-sm text-slate-600">Keep these details up to date for your care team. A blank field means information has not been recorded.</p>
-    <p>Blood group: <strong>{profile.blood_group || "Not recorded"}</strong> <span className="text-sm text-slate-600">(managed in your citizen profile)</span></p>
+    <p>Blood group: <strong>{profile.blood_group || "Not recorded"}</strong>{" "}
+      <Link className="text-sm font-semibold underline" href="/citizen/settings#profile-blood-group">Edit blood group in profile</Link>
+    </p>
     <fieldset disabled={saving} className="grid gap-5 sm:grid-cols-2">
       {fields.map(({ key, label, max }) => <label className="block text-sm font-semibold" key={key}>{label}
         {key === "emergency_contact_name" || key === "emergency_contact_phone" ? <input className="mt-2 block w-full rounded-lg border border-slate-300 p-3 font-normal" type={key === "emergency_contact_phone" ? "tel" : "text"} value={draft[key] || ""} maxLength={max} onChange={event => { setDraft({ ...draft, [key]: event.target.value || null }); setNotice(""); }} /> : <textarea className="mt-2 block w-full rounded-lg border border-slate-300 p-3 font-normal" value={draft[key] || ""} rows={3} maxLength={max} onChange={event => { setDraft({ ...draft, [key]: event.target.value || null }); setNotice(""); }} />}

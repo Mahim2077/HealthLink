@@ -51,8 +51,8 @@ def list_diagnostic_technicians(db: Annotated[Session, Depends(get_db)], doctor:
 
 
 @router.get("/citizens/me/diagnostic-tests", response_model=DiagnosticTestListResponse)
-def list_citizen_diagnostic_tests(db: Annotated[Session, Depends(get_db)], citizen: Annotated[CitizenContext, Depends(get_current_citizen)], page: Annotated[int, Query(ge=1, le=10000)] = 1, page_size: Annotated[int, Query(ge=1, le=100)] = 50) -> DiagnosticTestListResponse:
-    tests = DiagnosticsService(db).list_citizen(citizen.profile.id, page, page_size)
+def list_citizen_diagnostic_tests(db: Annotated[Session, Depends(get_db)], citizen: Annotated[CitizenContext, Depends(get_current_citizen)], page: Annotated[int, Query(ge=1, le=10000)] = 1, page_size: Annotated[int, Query(ge=1, le=100)] = 50, completed: bool | None = None) -> DiagnosticTestListResponse:
+    tests = DiagnosticsService(db).list_citizen(citizen.profile.id, page, page_size, completed=completed)
     return DiagnosticTestListResponse(tests=tests[:page_size], page=page, page_size=page_size, has_next=len(tests) > page_size)
 
 

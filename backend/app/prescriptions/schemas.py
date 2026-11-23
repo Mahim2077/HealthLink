@@ -99,6 +99,11 @@ class PrescriptionView(BaseModel):
     visit_id: uuid.UUID
     citizen_id: uuid.UUID
     author_doctor_role_registration_id: uuid.UUID
+    patient_name: str | None = None
+    doctor_name: str | None = None
+    facility_name: str | None = None
+    encounter_at: datetime | None = None
+    visit_status: str | None = None
     chief_complaint: str | None
     clinical_notes: str | None
     diagnosis: str | None

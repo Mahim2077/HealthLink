@@ -217,7 +217,7 @@ export function CitizenRegisterForm({
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-700">New citizen account</p>
         <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-950">Create your HealthLink identity</h2>
         <p className="mt-2 text-sm leading-6 text-slate-600">
-          Use exactly one national identity document. You&apos;ll sign in after account creation.
+          Choose one identity document, fill in your personal details, and set up your account. Once verified, you&apos;ll be signed in automatically.
         </p>
       </div>
 

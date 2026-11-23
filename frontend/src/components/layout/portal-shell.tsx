@@ -23,7 +23,6 @@ import {
 import { usePortalAuth } from "@/components/auth/auth-provider";
 import {
   PortalNavigation,
-  PortalTextNavigation,
 } from "@/components/auth/portal-navigation";
 import { HealthLinkMark } from "@/components/brand/healthlink-mark";
 import { InboxLink } from "@/components/reminders/inbox-link";
@@ -351,7 +350,6 @@ export function PortalShell({ children, portal }: { children: ReactNode; portal:
                 <PortalAccount portal={portal} />
               </div>
             </div>
-            <PortalTextNavigation portal={portal} />
           </header>
 
           <div className="flex min-h-0 flex-1 flex-col">{children}</div>

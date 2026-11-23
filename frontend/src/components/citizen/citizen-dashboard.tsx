@@ -129,35 +129,13 @@ function DashboardContent({
         <p className="mt-3 text-lg leading-7 text-teal-900/75 sm:text-xl">
           Your health information, when you need it.
         </p>
+        <Link className="hl-button-primary mt-4" href="/citizen/doctors/search">
+          <MagnifyingGlassIcon aria-hidden="true" className="size-5" />
+          Find a verified doctor
+        </Link>
       </header>
 
-      <section className="mt-8 overflow-hidden rounded-2xl border border-teal-200/80 bg-teal-50/75">
-        <div className="flex flex-col gap-6 p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 items-start gap-5">
-            <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-white text-teal-700 shadow-sm ring-1 ring-inset ring-teal-100 sm:size-24">
-              <MagnifyingGlassIcon aria-hidden="true" className="size-8 stroke-[1.8] sm:size-11" />
-            </span>
-            <div>
-              <h2 className="text-2xl font-bold tracking-[-0.035em] text-slate-950 sm:text-3xl">
-                Find a verified doctor
-              </h2>
-              <p className="mt-2 max-w-md text-base leading-6 text-teal-900/75 sm:text-lg">
-                Search for doctors and healthcare providers in your area.
-              </p>
-            </div>
-          </div>
-          <Link
-            className="inline-flex min-h-14 shrink-0 items-center justify-center gap-3 rounded-xl bg-[#00695f] px-7 text-sm font-bold text-white shadow-sm transition hover:bg-[#005a52] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-            href="/citizen/doctors/search"
-          >
-            Find a verified doctor
-            <ArrowRightIcon aria-hidden="true" className="size-5" />
-          </Link>
-        </div>
-      </section>
-
       <CitizenCareOverview />
-
       <section className="mt-10" aria-labelledby="care-links-title">
         <h2
           className="text-2xl font-bold tracking-[-0.04em] text-slate-950 sm:text-3xl"

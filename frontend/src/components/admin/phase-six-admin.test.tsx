@@ -35,18 +35,19 @@ describe("Phase 6 admin interfaces", () => {
 
   it("exposes BM&DC, verifies with an active facility, and requires rejection reason", async () => {
     mocks.verify.mockResolvedValue({ ...application, verification_status: "VERIFIED", facility });
-    render(<ProfessionalVerificationDetail registrationId="r1" />);
+    const { unmount } = render(<ProfessionalVerificationDetail registrationId="r1" />);
     expect(await screen.findByText("BMDC-100")).toBeInTheDocument();
     expect(screen.getByLabelText("Match active facility")).toHaveValue("");
     fireEvent.change(screen.getByLabelText("Match active facility"), { target: { value: "f1" } });
     fireEvent.click(screen.getByRole("button", { name: "Verify and link facility" }));
     await waitFor(() => expect(mocks.verify).toHaveBeenCalledWith("r1", "f1", "PEDIATRICS", "MBBS"));
 
+    await screen.findByText("Decision recorded: VERIFIED");
+    unmount();
     mocks.verify.mockReset(); mocks.loadRegistration.mockResolvedValue(application);
     render(<ProfessionalVerificationDetail registrationId="r2" />);
-    await screen.findAllByText("BMDC-100");
-    fireEvent.change(screen.getAllByLabelText("Rejection reason").at(-1)!, { target: { value: "   " } });
-    fireEvent.click(screen.getAllByRole("button", { name: "Reject application" }).at(-1)!);
+    fireEvent.change(await screen.findByLabelText("Rejection reason"), { target: { value: "   " } });
+    fireEvent.click(screen.getByRole("button", { name: "Reject application" }));
     expect(await screen.findByText("A rejection reason is required.")).toBeInTheDocument();
     expect(mocks.reject).not.toHaveBeenCalled();
   });
@@ -55,6 +56,7 @@ describe("Phase 6 admin interfaces", () => {
     mocks.createFacility.mockResolvedValue(facility);
     render(<FacilityManager />);
     await screen.findByText("General Hospital");
+    fireEvent.click(screen.getByRole("button", { name: "Add facility" }));
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: " New Clinic " } });
     fireEvent.change(screen.getByLabelText("Facility type"), { target: { value: "CLINIC" } });
     fireEvent.change(screen.getByLabelText("Registration address"), { target: { value: " Dhaka " } });

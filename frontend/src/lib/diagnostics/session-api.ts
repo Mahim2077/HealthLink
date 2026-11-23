@@ -36,7 +36,7 @@ const labPath = "professionals/me/diagnostic-sessions";
 export const getTestCatalog = () => apiClient.get<TestChoice[]>("diagnostics/test-catalog");
 export const getLabSessions = (lab: boolean, page: number, finished?: boolean) => {
   const params = new URLSearchParams({ page: String(page) });
-  if (lab && finished !== undefined) params.set("finished", String(finished));
+  if (finished !== undefined) params.set("finished", String(finished));
   return apiClient.get<LabSession[]>(`${lab ? labPath : citizenPath}?${params}`, { cache: "no-store" });
 };
 export const startLabSession = (id: string, catalog_code: string) => apiClient.post<LabSession, { id: string; catalog_code: string }>(citizenPath, { id, catalog_code });
