@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 
+READINESS_PATH = "/api/v1/ready"
 PUBLIC_PAGES = ("/", "/citizen/login", "/professional/login", "/admin/login")
 PROTECTED_PATHS = (
     "/api/v1/citizens/me/overview",
@@ -21,6 +22,7 @@ PROTECTED_PATHS = (
     "/api/v1/diagnostic-sessions/00000000-0000-0000-0000-000000000000/pdf",
 )
 MAX_RESPONSE_BYTES = 512_000
+SMOKE_PATHS = ("/health", READINESS_PATH, *PUBLIC_PAGES, *PROTECTED_PATHS)
 
 
 def validate_target(url: str) -> str:
@@ -36,7 +38,7 @@ def validate_target(url: str) -> str:
 def vercel_response(origin: str, path: str) -> tuple[int, str, bytes]:
     """Use existing CLI authentication; never receive/print a bypass secret."""
     validate_target(origin)
-    if path not in ("/health", *PUBLIC_PAGES, *PROTECTED_PATHS):
+    if path not in SMOKE_PATHS:
         raise ValueError("Unsupported authenticated smoke path.")
     marker = b"\nHEALTHLINK_SMOKE_META:"
     try:
@@ -87,13 +89,15 @@ def probe(origin: str, path: str, *, vercel_auth: bool = False, expected_version
             raise RuntimeError("Health did not confirm a healthy production process.")
         if expected_version is not None and payload.get("version") != expected_version:
             raise RuntimeError("The running HealthLink version does not match the release version.")
+    elif path == READINESS_PATH and json.loads(body) != {"status": "ready"}:
+        raise RuntimeError("The deployment did not confirm database readiness.")
     elif path in PUBLIC_PAGES and (b"<title>" not in body or b"HealthLink" not in body):
         raise RuntimeError(f"Frontend HTML contract failed for {path}.")
 
 
 def smoke(url: str, attempts: int = 8, *, vercel_auth: bool = False, expected_version: str | None = None) -> None:
     origin = validate_target(url)
-    for path in ("/health", *PUBLIC_PAGES, *PROTECTED_PATHS):
+    for path in SMOKE_PATHS:
         for attempt in range(attempts):
             try:
                 probe(origin, path, vercel_auth=vercel_auth, expected_version=expected_version)

@@ -74,6 +74,58 @@ test.afterEach(async ({}, info) => {
   } finally { for (const item of sessions) await item.context.close(); }
 });
 
+test('Signed-in portals and diagnostic PDF handoff', { tag: '@ci' }, async ({ browser }) => {
+  const f = fixture();
+  const citizen = await actor(browser, 'citizen', 390);
+  await expect(citizen.getByRole('link', { name: /Recent prescription Your latest/ })).toBeVisible();
+  await citizen.goto('/citizen/diagnostic-tests');
+  const testName = 'Complete blood count';
+  await citizen.getByRole('searchbox', { name: 'Test name', exact: true }).fill('CBC');
+  await citizen.getByRole('button', { name: testName, exact: true }).click();
+  await citizen.getByRole('button', { name: 'Start session', exact: true }).click();
+  const sessionCode = citizen.getByRole('textbox', { name: 'Session code', exact: true });
+  await expect(sessionCode).toHaveValue(/\S+/);
+  const code = await sessionCode.inputValue();
+
+  const lab = await actor(browser, 'lab');
+  await expect(lab.getByRole('link', { name: /Assigned requests/ })).toBeVisible();
+  await lab.goto('/professional/diagnostics');
+  await lab.getByText('Accept a request', { exact: true }).click();
+  await lab.getByRole('textbox', { name: /session code/i }).fill(code);
+  const deadline = await lab.evaluate(() => {
+    const date = new Date(Date.now() + 60 * 60 * 1000);
+    date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+    return date.toISOString().slice(0, 16);
+  });
+  await lab.getByLabel('Attendance deadline in your local time').fill(deadline);
+  await lab.getByRole('button', { name: 'Accept request', exact: true }).click();
+  const active = lab.getByRole('region', { name: 'Lab sessions', exact: true });
+  await active.getByRole('button', { name: 'Mark patient present' }).click();
+  await active.getByRole('button', { name: 'Mark test performed' }).click();
+  const report = Buffer.from(f.sample_pdf, 'base64');
+  await active.getByLabel(/Report PDF \(up to 3 MB\)/).setInputFiles({
+    name: 'synthetic-report.pdf', mimeType: 'application/pdf', buffer: report,
+  });
+  await active.getByRole('button', { name: 'Upload PDF' }).click();
+  await active.getByRole('checkbox', { name: /I checked that the PDF matches/ }).check();
+  await active.getByRole('button', { name: 'Finish lab session' }).click();
+  const history = lab.getByRole('region', { name: 'Finished lab sessions' });
+  await expect(history.getByRole('heading', { name: testName, exact: true })).toBeVisible();
+  await expect(active.getByRole('heading', { name: testName, exact: true })).toHaveCount(0);
+
+  await citizen.goto('/citizen/diagnostic-tests');
+  await citizen.getByRole('button', { name: 'Reports', exact: true }).click();
+  await citizen.getByRole('button', { name: 'Open report PDF', exact: true }).click();
+  const download = citizen.getByRole('link', { name: 'Download PDF', exact: true });
+  const delivered = await download.evaluate(async link => [...new Uint8Array(await (await fetch(link.href)).arrayBuffer())]);
+  expect(Buffer.from(delivered)).toEqual(report);
+
+  const doctor = await actor(browser, 'doctor');
+  await expect(doctor.getByRole('link', { name: /Requested diagnostics/ })).toBeVisible();
+  const admin = await actor(browser, 'admin');
+  await expect(admin.getByRole('link', { name: /Pending role applications/ })).toBeVisible();
+});
+
 test('Citizen → Doctor → Lab → Citizen: real local care journey', async ({ browser }, info) => {
   const f = fixture();
   const citizen = await actor(browser, 'citizen', 1366, 'dark');

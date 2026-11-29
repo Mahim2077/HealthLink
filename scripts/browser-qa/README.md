@@ -1,4 +1,15 @@
-# Local synthetic browser QA
+# Synthetic browser QA
+
+GitHub Actions runs the `@ci` scenario with headless Chromium, a fresh loopback
+PostgreSQL service, and synthetic accounts. The scenario signs into all three
+portals, covers both professional roles, and checks that a technician can finish
+a lab session and the citizen can open the original PDF. A loopback proxy routes
+browser requests to the production frontend build from the same job or to
+FastAPI, mirroring the app's same-origin deployment. The release workflow checks
+database readiness on the Vercel deployment before promotion and on the
+production domain afterward.
+
+## Workstation suite
 
 This suite drives real Microsoft Edge against the local frontend, API and a
 dedicated loopback PostgreSQL database. It does not mock frontend API responses.
@@ -30,7 +41,7 @@ contexts isolate each portal's session. Generated reports/screenshots remain
 under ignored `.runtime/browser-qa`; no PDF is written to disk. The PDF assertion
 checks the in-memory Blob actually received by the UI.
 
-The suite now contains **20 cases** covering the care journey, privacy/AI,
+The suite now contains **21 cases** covering the care journey, privacy/AI,
 four-viewport portal matrix, Settings/session controls, Light/Dark/System themes,
 synthetic schedule/facility/verification operations and survey regressions. The
 journey requires first-patient promotion to survive refresh, full-name sharing

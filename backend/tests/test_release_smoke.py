@@ -1,7 +1,6 @@
 """Offline deployment-check contracts; zero external requests."""
 import importlib.util
 import io
-import json
 import subprocess
 from pathlib import Path
 from urllib.error import HTTPError
@@ -25,6 +24,14 @@ class Response(io.BytesIO):
         return self.url
 
 
+def successful_body(path):
+    if path == "/health":
+        return b'{"status":"healthy","environment":"production"}'
+    if path == smoke.READINESS_PATH:
+        return b'{"status":"ready"}'
+    return b"<title>HealthLink</title>"
+
+
 @pytest.mark.parametrize("target", ["http://healthlink-sd.vercel.app", "https://example.com", "https://healthlink-sd.vercel.app.evil.test", "https://secret@healthlink-sd.vercel.app", "https://healthlink-sd.vercel.app?token=secret", "https://healthlink-sd.vercel.app/path"])
 def test_targets_are_credential_free_vercel_origins(target):
     with pytest.raises(ValueError):
@@ -40,12 +47,12 @@ def test_stable_frontend_health_and_anonymous_denials(monkeypatch):
         path = req.full_url[len(ORIGIN):]
         if path in smoke.PROTECTED_PATHS:
             raise HTTPError(req.full_url, 401, "Unauthorized", {}, None)
-        body = json.dumps({"status": "healthy", "environment": "production"}).encode() if path == "/health" else b"<title>HealthLink</title>"
-        return Response(req.full_url, body)
+        return Response(req.full_url, successful_body(path))
 
     monkeypatch.setattr(smoke, "urlopen", request)
     smoke.smoke(ORIGIN, attempts=1)
-    assert len(seen) == len(set(seen)) == 12
+    assert seen == [ORIGIN + path for path in smoke.SMOKE_PATHS]
+    assert smoke.READINESS_PATH in smoke.SMOKE_PATHS
 
 
 @pytest.mark.parametrize("path,body", [("/health", b'{"status":"healthy","environment":"test"}'), ("/health", b'[]'), ("/", b"error page"), ("/", b"x" * (smoke.MAX_RESPONSE_BYTES + 1))], ids=["wrong-environment", "invalid-health-shape", "error-page", "oversized-body"])
@@ -53,6 +60,13 @@ def test_wrong_environment_error_page_and_oversized_body_fail(monkeypatch, path,
     monkeypatch.setattr(smoke, "urlopen", lambda req, timeout: Response(req.full_url, body))
     with pytest.raises(RuntimeError):
         smoke.probe(ORIGIN, path)
+
+
+@pytest.mark.parametrize("status,body", [(503, b'{"status":"unavailable"}'), (200, b'{"status":"unavailable"}')])
+def test_release_rejects_an_unready_database(monkeypatch, status, body):
+    monkeypatch.setattr(smoke, "vercel_response", lambda origin, path: (status, origin + path, body))
+    with pytest.raises(RuntimeError):
+        smoke.probe(ORIGIN, smoke.READINESS_PATH, vercel_auth=True)
 
 
 def test_release_smoke_requires_the_expected_version_when_provided(monkeypatch):
@@ -84,11 +98,11 @@ def test_protected_staging_uses_existing_cli_identity_without_secret_arguments(m
         assert kwargs == dict(stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True, timeout=45)
         path = args[2]
         status = 401 if path in smoke.PROTECTED_PATHS else 200
-        body = json.dumps({"status": "healthy", "environment": "production"}).encode() if path == "/health" else b"<title>HealthLink</title>"
+        body = successful_body(path)
         return subprocess.CompletedProcess(args, 0, body + f"\nHEALTHLINK_SMOKE_META:{status}:{ORIGIN}{path}".encode())
     monkeypatch.setattr(smoke.subprocess, "run", run)
     smoke.smoke(ORIGIN, attempts=1, vercel_auth=True)
-    assert len(seen) == 12
+    assert [args[2] for args in seen] == list(smoke.SMOKE_PATHS)
 
 
 @pytest.mark.parametrize("output", [b"", b"secret-cli-output", b"\nHEALTHLINK_SMOKE_META:bad:url", b"\nHEALTHLINK_SMOKE_META:0:url", b"x" * (smoke.MAX_RESPONSE_BYTES + 1) + f"\nHEALTHLINK_SMOKE_META:200:{ORIGIN}/health".encode()], ids=["empty", "missing-metadata", "bad-status", "zero-status", "oversized"])

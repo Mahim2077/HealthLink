@@ -1,5 +1,10 @@
 # HealthLink changelog
 
+## 1.1.4
+
+- Run a browser smoke test against the production build with synthetic Citizen, Doctor, Lab Technician, and Admin accounts. Verify that a technician can finish a lab session and that the citizen can open the original PDF.
+- Check that the deployed API can reach its migrated database before Vercel promotion and again on the live site.
+
 ## 1.1.3
 
 - Bring allergies, conditions, and current medicines into view during consultations. Show the prescribing clinician, facility, and visit details on prescription records.

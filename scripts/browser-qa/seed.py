@@ -1,4 +1,5 @@
 """Create new synthetic browser fixtures in the hard-coded loopback QA DB only."""
+from base64 import b64encode
 from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
 import json
@@ -38,6 +39,7 @@ from app.locations.service import list_area_options, resolve_area
 from app.professionals.constants import ProfessionalRoleCode
 from app.professionals.models import DoctorRegistrationDetail
 from test_diagnostics import _citizen, _facility, _registration, _user
+from test_diagnostic_sessions import sample_pdf
 from test_medical_history import _prescription, _visit
 
 run_id = sys.argv[1]
@@ -123,4 +125,4 @@ with Session(create_database_engine(url)) as db:
         "old_test_id": str(diagnostic.id), "today": today.isoformat(),
         "district_code": district.code, "upazila_code": upazila.code,
         "district_name": district.name, "upazila_name": upazila.name,
-        "schedule_id": str(schedule.id)}))
+        "schedule_id": str(schedule.id), "sample_pdf": b64encode(sample_pdf()).decode("ascii")}))
